@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Untangle Love untuk Nadine</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            /* touch-action: none; dihapus dari sini agar teks bisa di-scroll */
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: radial-gradient(circle at center, #1a1a2e 0%, #0f0f1a 100%);
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            overscroll-behavior: none; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #e2e8f0;
+        }
+
+        /* Ambient Particles Background */
+        .particles-bg {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,215,0,0.8) 0%, rgba(255,215,0,0) 70%);
+            animation: floatUp infinite linear;
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(110vh) scale(0.5); opacity: 0; }
+            50% { opacity: 0.6; }
+            100% { transform: translateY(-10vh) scale(1.2); opacity: 0; }
+        }
+
+        /* Screens Layout & Transitions */
+        .screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            visibility: hidden;
+            transform: scale(0.95);
+            filter: blur(10px);
+            transition: all 1s cubic-bezier(0.25, 0.8, 0.25, 1);
+            z-index: 10;
+            padding: 20px;
+        }
+        .screen.active {
+            opacity: 1;
+            visibility: visible;
+            transform: scale(1);
+            filter: blur(0px);
+        }
+        .screen.exit {
+            opacity: 0;
+            transform: scale(1.05);
+            filter: blur(15px);
+            visibility: hidden;
+        }
+
+        /* Glassmorphism Box */
+        .glass-box {
+            background: rgba(20, 20, 35, 0.4);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 215, 0, 0.2);
+            border-radius: 20px;
+            padding: 40px 30px;
+            text-align: center;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(255, 215, 0, 0.05);
+            max-width: 420px;
+            width: 100%;
+        }
+
+        /* Photo Slots */
+        .photo-wrapper {
+            position: relative;
+            width: 140px;
+            height: 140px;
+            margin: 0 auto 25px auto;
+        }
+        .photo-wrapper::before {
+            content: '';
+            position: absolute;
+            top: -5px; left: -5px; right: -5px; bottom: -5px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #d4af37, #ffdf73, #d4af37);
+            z-index: -1;
+            animation: spin 4s linear infinite;
+        }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        
+        .photo-slot {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+            border: 4px solid #1a1a2e;
+        }
+
+        h1, h2 { 
+            font-family: 'Playfair Display', serif; 
+            color: #d4af37;
+            margin-bottom: 15px; 
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-shadow: 0 2px 10px rgba(212, 175, 55, 0.3);
+        }
+        h2 { font-size: 28px; }
+        p { 
+            font-size: 15px; 
+            margin-bottom: 25px; 
+            line-height: 1.7; 
+            color: #cbd5e1;
+            font-weight: 300;
+        }
+
+        /* Button */
+        button {
+            background: linear-gradient(135deg, #d4af37 0%, #aa8c2c 100%);
+            color: #1a1a2e;
+            border: none;
+            padding: 14px 35px;
+            font-size: 16px;
+            font-weight: 600;
+            font-family: 'Montserrat', sans-serif;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(212, 175, 55, 0.3);
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        button:active {
+            transform: translateY(2px) scale(0.98);
+            box-shadow: 0 4px 10px rgba(212, 175, 55, 0.3);
+        }
+
+        /* Game Board Area */
+        #game-container {
+            background: rgba(10, 10, 15, 0.8);
+            border-radius: 24px;
+            padding: 20px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(212, 175, 55, 0.2);
+            position: relative;
+            backdrop-filter: blur(10px);
+        }
+        canvas {
+            display: block;
+            border-radius: 16px;
+            background: #0f0f15;
+            box-shadow: inset 0 0 30px rgba(0,0,0,0.8);
+            touch-action: none; /* Kunci layar dipindah ke sini agar game aman dari pull-to-refresh */
+        }
+        .instruction {
+            position: absolute;
+            top: -45px;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            color: #d4af37;
+            font-family: 'Playfair Display', serif;
+            font-weight: 700;
+            font-size: 22px;
+            letter-spacing: 1px;
+            text-shadow: 0 2px 15px rgba(212, 175, 55, 0.5);
+        }
+
+        /* Custom Scrollbar for Long Text (BUG FIXED) */
+        .long-text-container {
+            max-height: 220px;
+            overflow-y: auto;
+            text-align: left;
+            padding: 20px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 16px;
+            border: 1px solid rgba(255,255,255,0.05);
+            margin-top: 15px;
+            touch-action: pan-y; /* Memaksa agar area ini bisa di-scroll atas-bawah */
+            pointer-events: auto;
+        }
+        .long-text-container p { margin-bottom: 15px; }
+        .long-text-container p:last-child { margin-bottom: 0; }
+        .long-text-container::-webkit-scrollbar { width: 5px; }
+        .long-text-container::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); border-radius: 10px; }
+        .long-text-container::-webkit-scrollbar-thumb { background: #d4af37; border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+    <!-- Ambient Particles Background -->
+    <div class="particles-bg" id="particles"></div>
+
+    <!-- SCREEN 1: START SCREEN -->
+    <div id="start-screen" class="screen active">
+        <div class="glass-box">
+            <!-- SLOT FOTO 1 -->
+            <div class="photo-wrapper">
+                <img src="foto1.jpg" alt="Nadine" class="photo-slot" onerror="this.src='https://cdn.phototourl.com/free/2026-07-24-a906a64f-903f-48b5-8470-da50a3da8bc6.png'">
+            </div>
+            <h1>COMEBACK</h1>
+            <p>yeyy akhirnyaaa adaa game lagii nih setelah sekian lamaaaa, mauu tau isi gamenya apaa??</p>
+            <button onclick="startGame()">Start</button>
+        </div>
+    </div>
+
+    <!-- SCREEN 2: GAME SCREEN -->
+    <div id="game-screen" class="screen">
+        <div id="game-container">
+            <div class="instruction">DRAG THE DOTS</div>
+            <canvas id="gameCanvas"></canvas>
+        </div>
+    </div>
+
+    <!-- SCREEN 3: END SCREEN (WIN & LONG TEXT) -->
+    <div id="end-screen" class="screen">
+        <div class="glass-box">
+            <!-- SLOT FOTO 2 -->
+            <div class="photo-wrapper">
+                <img src="foto2.jpg" alt="Nadine" class="photo-slot" onerror="this.src='https://cdn.phototourl.com/free/2026-07-24-94cc4512-ce9e-4160-ab8c-631437da7c0b.png'">
+            </div>
+            <h2>HIII BBY</h2>
+            <div class="long-text-container">
+                <!-- EDIT LONG TEXT DI SINI -->
+                <p>haalooooooooo sayangggg akhirnyaaaa ketemuu lagii di gameee.</p>
+                <p>kamu sudah tidurr lebih awall yaaa?, inii ada gamee dari akuu nihhhh buatt besokk pas bangunnnn.... hope you like itt yaawwww</p>
+                <p>pertama tama saya mau meminta maaff atas perbuatan saya semalamm karenaa membuatmu marahh huhuuuu, im so sorryy yaaa bukan nyari pembelaan tapi memang niatkuu bercandaaaaa bbyy.. jadi maaf yaa kalau membuatmu sedihhh</p>
+                <p>and thenn mau minta maaff juga kalau gamenya se simple iniii, ini buatnyaa sambil ketiduran beberapa kalii ahhahaaaaaa ajdinyaaa ga se bagus biasanyaaaaa..</p>
+                <p>
+                laluuu aku mau ngucapin jugaaa congratulationnn yaaaaa akhirnyaaa bisa pake almett undipmuu sendiriii yeyyyy bener benerrr mimpi menjadii nyataaa cuyyyyy wkkwwkwkwkw, kerennn sekalii sayangg veryy proudd off uu bisa melihat kamu sampe di titikk iniiii, bener benerr banggaa deee bisa mencapai mimpii dan tujuann kamuuuu.. tetap jadi anak yang rendah hati yaakkkkkk..</p>
+                <p>
+                okeyydeee i sudah ngantuk bgtt wkwkwkw ketiduran terussss, selamatt beristirahatt yaawww sayangg semogaa mimpii indahhhh, paipaipaiapaiii cantikkk.. iloveyou💙💙💙💙💙💙💙💙💙💙💙💙
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Setup Ambient Particles
+        const particlesContainer = document.getElementById('particles');
+        for(let i = 0; i < 30; i++) {
+            let particle = document.createElement('div');
+            particle.className = 'particle';
+            let size = Math.random() * 4 + 2;
+            particle.style.width = size + 'px';
+            particle.style.height = size + 'px';
+            particle.style.left = Math.random() * 100 + 'vw';
+            particle.style.animationDuration = (Math.random() * 10 + 10) + 's';
+            particle.style.animationDelay = (Math.random() * 5) + 's';
+            particlesContainer.appendChild(particle);
+        }
+
+        // Audio System
+        let audioCtx;
+        function initAudio() {
+            if(!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            gain.gain.value = 0;
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.001);
+        }
+
+        function playPopSound() {
+            if(!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(400, audioCtx.currentTime + 0.1);
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.1);
+        }
+
+        function playWinSound() {
+            if(!audioCtx) return;
+            const notes = [440, 554.37, 659.25, 830.61, 880]; 
+            notes.forEach((note, index) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.type = 'sine';
+                osc.frequency.value = note;
+                gain.gain.setValueAtTime(0, audioCtx.currentTime + index * 0.15);
+                gain.gain.linearRampToValueAtTime(0.2, audioCtx.currentTime + index * 0.15 + 0.05);
+                gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + index * 0.15 + 0.8);
+                osc.start(audioCtx.currentTime + index * 0.15);
+                osc.stop(audioCtx.currentTime + index * 0.15 + 0.8);
+            });
+        }
+
+        // Screen Transitions
+        function switchScreen(oldScreenId, newScreenId) {
+            const oldScreen = document.getElementById(oldScreenId);
+            const newScreen = document.getElementById(newScreenId);
+            
+            oldScreen.classList.remove('active');
+            oldScreen.classList.add('exit');
+
+            setTimeout(() => {
+                oldScreen.classList.remove('exit');
+                newScreen.classList.add('active');
+            }, 600);
+        }
+
+        function startGame() {
+            initAudio();
+            playPopSound();
+            switchScreen('start-screen', 'game-screen');
+            setTimeout(initGame, 600);
+        }
+
+        // Game & HD Canvas Engine
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        let cw, ch;
+        let nodes = [];
+        let edges = [];
+        let draggedNode = null;
+        let isWon = false;
+
+        function initGame() {
+            isWon = false;
+            
+            const dpr = window.devicePixelRatio || 1;
+            let displayWidth = window.innerWidth * 0.85;
+            if(displayWidth > 400) displayWidth = 400;
+            let displayHeight = window.innerHeight * 0.55;
+
+            canvas.width = displayWidth * dpr;
+            canvas.height = displayHeight * dpr;
+            canvas.style.width = displayWidth + "px";
+            canvas.style.height = displayHeight + "px";
+            ctx.scale(dpr, dpr);
+            
+            cw = displayWidth;
+            ch = displayHeight;
+
+            nodes = [
+                { x: cw * 0.15, y: ch * 0.20, radius: 14 },
+                { x: cw * 0.85, y: ch * 0.25, radius: 14 },
+                { x: cw * 0.20, y: ch * 0.80, radius: 14 },
+                { x: cw * 0.80, y: ch * 0.75, radius: 14 },
+                { x: cw * 0.50, y: ch * 0.50, radius: 14 },
+                { x: cw * 0.50, y: ch * 0.10, radius: 14 }
+            ];
+
+            edges = [
+                [0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0], 
+                [0, 2], [2, 4], [4, 0] 
+            ];
+
+            requestAnimationFrame(draw);
+        }
+
+        function intersect(e1, e2) {
+            if(e1[0] === e2[0] || e1[0] === e2[1] || e1[1] === e2[0] || e1[1] === e2[1]) return false;
+            
+            let p1 = nodes[e1[0]], p2 = nodes[e1[1]];
+            let p3 = nodes[e2[0]], p4 = nodes[e2[1]];
+
+            let det = (p2.x - p1.x) * (p4.y - p3.y) - (p4.x - p3.x) * (p2.y - p1.y);
+            if (det === 0) return false;
+
+            let lambda = ((p4.y - p3.y) * (p4.x - p1.x) + (p3.x - p4.x) * (p4.y - p1.y)) / det;
+            let gamma = ((p1.y - p2.y) * (p4.x - p1.x) + (p2.x - p1.x) * (p4.y - p1.y)) / det;
+
+            return (0 < lambda && lambda < 1) && (0 < gamma && gamma < 1);
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, cw, ch);
+            
+            let intersectingEdges = new Set();
+            let totalIntersections = 0;
+
+            for(let i=0; i<edges.length; i++) {
+                for(let j=i+1; j<edges.length; j++) {
+                    if(intersect(edges[i], edges[j])) {
+                        intersectingEdges.add(i);
+                        intersectingEdges.add(j);
+                        totalIntersections++;
+                    }
+                }
+            }
+
+            // Draw Edges (Neon)
+            ctx.lineWidth = 5;
+            ctx.lineCap = 'round';
+            for(let i=0; i<edges.length; i++) {
+                let n1 = nodes[edges[i][0]];
+                let n2 = nodes[edges[i][1]];
+                
+                ctx.beginPath();
+                ctx.moveTo(n1.x, n1.y);
+                ctx.lineTo(n2.x, n2.y);
+                
+                if(intersectingEdges.has(i)) {
+                    ctx.strokeStyle = '#ff3366';
+                    ctx.shadowColor = '#ff3366';
+                } else {
+                    ctx.strokeStyle = '#00e676';
+                    ctx.shadowColor = '#00e676';
+                }
+                ctx.shadowBlur = 12;
+                ctx.stroke();
+            }
+            ctx.shadowBlur = 0;
+
+            // Draw Nodes
+            for(let i=0; i<nodes.length; i++) {
+                let n = nodes[i];
+                ctx.beginPath();
+                ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);
+                ctx.fillStyle = '#ffdf73'; 
+                ctx.shadowColor = '#d4af37';
+                ctx.shadowBlur = 15;
+                ctx.fill();
+                
+                ctx.beginPath();
+                ctx.arc(n.x, n.y, n.radius * 0.5, 0, Math.PI * 2);
+                ctx.fillStyle = '#ffffff';
+                ctx.shadowBlur = 0;
+                ctx.fill();
+            }
+
+            // Check Win Condition
+            if(totalIntersections === 0 && !isWon) {
+                isWon = true;
+                draggedNode = null; 
+                setTimeout(() => {
+                    playWinSound();
+                    switchScreen('game-screen', 'end-screen');
+                }, 1500); 
+            }
+
+            requestAnimationFrame(draw);
+        }
+
+        // Interactions (Touch & Mouse)
+        function getPos(evt) {
+            let rect = canvas.getBoundingClientRect();
+            let scaleX = canvas.width / rect.width / (window.devicePixelRatio || 1);
+            let scaleY = canvas.height / rect.height / (window.devicePixelRatio || 1);
+
+            if(evt.touches && evt.touches.length > 0) {
+                return {
+                    x: (evt.touches[0].clientX - rect.left) * scaleX,
+                    y: (evt.touches[0].clientY - rect.top) * scaleY
+                };
+            }
+            return {
+                x: (evt.clientX - rect.left) * scaleX,
+                y: (evt.clientY - rect.top) * scaleY
+            };
+        }
+
+        function handleStart(evt) {
+            if(isWon) return; 
+            // Cegah perilaku default hanyak jika menyentuh node, bukan pas scroll teks
+            let pos = getPos(evt);
+            let isNodeTouched = false;
+            for(let i = nodes.length - 1; i >= 0; i--) {
+                let dx = pos.x - nodes[i].x;
+                let dy = pos.y - nodes[i].y;
+                if(Math.sqrt(dx*dx + dy*dy) < nodes[i].radius + 20) {
+                    draggedNode = nodes[i];
+                    isNodeTouched = true;
+                    playPopSound();
+                    break;
+                }
+            }
+            if(isNodeTouched) {
+                evt.preventDefault();
+            }
+        }
+
+        function handleMove(evt) {
+            if(!draggedNode || isWon) return;
+            evt.preventDefault(); // Ini penting agar nggak ngescroll web pas lagi narik buletan
+            let pos = getPos(evt);
+            draggedNode.x = Math.max(draggedNode.radius, Math.min(cw - draggedNode.radius, pos.x));
+            draggedNode.y = Math.max(draggedNode.radius, Math.min(ch - draggedNode.radius, pos.y));
+        }
+
+        function handleEnd(evt) {
+            if(draggedNode) {
+                playPopSound();
+                draggedNode = null;
+            }
+        }
+
+        canvas.addEventListener('mousedown', handleStart);
+        canvas.addEventListener('mousemove', handleMove);
+        window.addEventListener('mouseup', handleEnd);
+        canvas.addEventListener('mouseleave', handleEnd); 
+
+        canvas.addEventListener('touchstart', handleStart, {passive: false});
+        canvas.addEventListener('touchmove', handleMove, {passive: false});
+        window.addEventListener('touchend', handleEnd);
+
+    </script>
+</body>
+</html>
